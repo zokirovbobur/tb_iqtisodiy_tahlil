@@ -1,0 +1,914 @@
+<title>Trastbank Panel</title>
+<style>
+  @media (prefers-color-scheme: dark) {}
+  :root {
+    --ink: #16211f;
+    --ink-soft: #435049;
+    --paper: #f3f1ea;
+    --surface: #ffffff;
+    --surface-sunken: #eae7dd;
+    --line: #d8d4c6;
+    --line-soft: #e5e2d5;
+    --accent: #1f5c63;
+    --accent-ink: #ffffff;
+    --accent-soft: #dde9e6;
+    --accent-soft-line: #bcd2cd;
+    --gold: #a9782f;
+    --gold-soft: #f1e6cf;
+    --good: #2f7d4f;
+    --good-soft: #dcefe1;
+    --warn: #b3811f;
+    --warn-soft: #f6ecd4;
+    --crit: #ac3d34;
+    --crit-soft: #f6e1de;
+    --shadow: 0 1px 2px rgba(22,33,31,0.06), 0 8px 24px -12px rgba(22,33,31,0.18);
+
+    --font-display: Georgia, 'Times New Roman', 'PT Serif', serif;
+    --font-body: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+  }
+  :root:not([data-theme="light"]) {
+    @media (prefers-color-scheme: dark) {
+      --ink: #e9ece9;
+      --ink-soft: #a9b4ab;
+      --paper: #101715;
+      --surface: #17201d;
+      --surface-sunken: #0d1311;
+      --line: #2a352f;
+      --line-soft: #202a25;
+      --accent: #59a79f;
+      --accent-ink: #08201e;
+      --accent-soft: #1c332f;
+      --accent-soft-line: #2c4c46;
+      --gold: #d3a656;
+      --gold-soft: #362b17;
+      --good: #6cbf8c;
+      --good-soft: #17281e;
+      --warn: #e0b155;
+      --warn-soft: #332913;
+      --crit: #e08277;
+      --crit-soft: #35201d;
+      --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px -12px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #e9ece9;
+    --ink-soft: #a9b4ab;
+    --paper: #101715;
+    --surface: #17201d;
+    --surface-sunken: #0d1311;
+    --line: #2a352f;
+    --line-soft: #202a25;
+    --accent: #59a79f;
+    --accent-ink: #08201e;
+    --accent-soft: #1c332f;
+    --accent-soft-line: #2c4c46;
+    --gold: #d3a656;
+    --gold-soft: #362b17;
+    --good: #6cbf8c;
+    --good-soft: #17281e;
+    --warn: #e0b155;
+    --warn-soft: #332913;
+    --crit: #e08277;
+    --crit-soft: #35201d;
+    --shadow: 0 1px 2px rgba(0,0,0,0.4), 0 8px 24px -12px rgba(0,0,0,0.6);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 14.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  #app { max-width: 1180px; margin: 0 auto; padding: 0 20px 64px; }
+  a, button { font-family: inherit; }
+  button { cursor: pointer; }
+  ::selection { background: var(--accent-soft); }
+
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 1180px; margin: 0 auto; padding: 14px 20px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .mark {
+    width: 38px; height: 38px; border-radius: 9px;
+    background: var(--accent); color: var(--accent-ink);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 15px;
+    letter-spacing: 0.02em; flex: none;
+  }
+  .brand-block { display: flex; flex-direction: column; gap: 1px; margin-right: auto; }
+  .brand-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 12px; color: var(--ink-soft); }
+  .asof {
+    font-size: 12px; color: var(--ink-soft); text-align: right;
+    border-left: 1px solid var(--line); padding-left: 16px;
+  }
+  .asof b { color: var(--ink); font-weight: 600; }
+
+  .severity-strip {
+    display: flex; gap: 8px; padding: 0 0 16px; margin-top: 2px;
+  }
+  .sev-pill {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12.5px; padding: 5px 10px 5px 8px; border-radius: 100px;
+    border: 1px solid var(--line);
+  }
+  .sev-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .sev-pill.crit { background: var(--crit-soft); border-color: color-mix(in srgb, var(--crit) 35%, var(--line)); }
+  .sev-pill.crit .sev-dot { background: var(--crit); }
+  .sev-pill.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+  .sev-pill.warn .sev-dot { background: var(--warn); }
+  .sev-pill.good { background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 35%, var(--line)); }
+  .sev-pill.good .sev-dot { background: var(--good); }
+
+  /* ---------- breadcrumb / back ---------- */
+  .crumb-row { display: flex; align-items: center; gap: 10px; padding: 20px 0 4px; }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 12px 7px 10px; font-size: 13px; color: var(--ink); font-weight: 600;
+  }
+  .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .crumb { font-size: 12.5px; color: var(--ink-soft); }
+  .crumb b { color: var(--ink); font-weight: 600; }
+
+  .page-title { font-family: var(--font-display); font-size: 26px; font-weight: 700; margin: 6px 0 2px; text-wrap: balance; }
+  .page-sub { color: var(--ink-soft); font-size: 13.5px; margin-bottom: 22px; }
+
+  /* ---------- home hero / alerts ---------- */
+  .alert-panel {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 20px; margin: 18px 0 26px; box-shadow: var(--shadow);
+  }
+  .alert-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .alert-head h2 { font-family: var(--font-display); font-size: 16px; margin: 0; }
+  .alert-counts { display: flex; gap: 14px; font-size: 12.5px; color: var(--ink-soft); }
+  .alert-counts b { color: var(--ink); }
+  .alert-list { display: flex; flex-direction: column; gap: 0; }
+  .alert-row {
+    display: grid; grid-template-columns: 84px 1fr; gap: 14px;
+    padding: 11px 0; border-top: 1px solid var(--line-soft);
+    cursor: pointer; border-radius: 8px;
+  }
+  .alert-row:first-child { border-top: none; }
+  .alert-row:hover { background: var(--surface-sunken); }
+  .alert-tag {
+    align-self: start; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 6px; text-align: center; height: fit-content;
+  }
+  .alert-tag.crit { background: var(--crit-soft); color: var(--crit); }
+  .alert-tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .alert-tag.good { background: var(--good-soft); color: var(--good); }
+  .alert-text { font-size: 13.3px; color: var(--ink); }
+
+  /* ---------- card grid ---------- */
+  .section-label {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-soft); margin: 30px 0 12px;
+  }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 18px 16px; box-shadow: var(--shadow);
+    border-left: 3px solid var(--line); text-align: left; display: flex; flex-direction: column; gap: 10px;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .card.sev-crit { border-left-color: var(--crit); }
+  .card.sev-warn { border-left-color: var(--warn); }
+  .card.sev-good { border-left-color: var(--good); }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .card-label { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .card-chip { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 100px; white-space: nowrap; }
+  .card-chip.crit { background: var(--crit-soft); color: var(--crit); }
+  .card-chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .card-chip.good { background: var(--good-soft); color: var(--good); }
+  .card-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+  .card-value span { font-size: 15px; font-weight: 400; color: var(--ink-soft); margin-left: 3px; }
+  .card-delta { font-size: 12.5px; }
+  .card-delta.up { color: var(--good); }
+  .card-delta.down { color: var(--crit); }
+  .card-foot { font-size: 12px; color: var(--ink-soft); border-top: 1px solid var(--line-soft); padding-top: 9px; margin-top: 2px; }
+  .card-cta { font-size: 12px; font-weight: 600; color: var(--accent); margin-top: auto; display: flex; align-items: center; gap: 4px; }
+  .card:hover .card-cta { gap: 7px; }
+  .card-cta svg { transition: transform 0.12s ease; }
+
+  /* ---------- panels / charts ---------- */
+  .panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .panel {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; box-shadow: var(--shadow);
+  }
+  .panel h3 { font-family: var(--font-display); font-size: 14.5px; margin: 0 0 4px; }
+  .panel .panel-note { font-size: 11.5px; color: var(--ink-soft); margin-bottom: 14px; }
+
+  .barlist { display: flex; flex-direction: column; gap: 9px; }
+  .bar-row { display: block; width: 100%; background: none; border: none; padding: 0; text-align: left; border-radius: 8px; }
+  .bar-row-inner { display: grid; grid-template-columns: 128px 1fr 90px; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 8px; }
+  .bar-row:hover .bar-row-inner { background: var(--surface-sunken); }
+  .bar-row.active .bar-row-inner { background: var(--accent-soft); }
+  .bar-name { font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { position: relative; height: 9px; background: var(--surface-sunken); border-radius: 100px; overflow: hidden; }
+  .bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 100px; }
+  .bar-row.active .bar-fill { background: var(--gold); }
+  .bar-val { font-size: 12.5px; text-align: right; color: var(--ink-soft); }
+  .bar-row.active .bar-val { color: var(--ink); font-weight: 600; }
+
+  .waterfall { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding: 6px 4px 0; }
+  .wf-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+  .wf-bar-wrap { flex: 1; display: flex; align-items: flex-end; width: 100%; justify-content: center; }
+  .wf-bar { width: 56%; border-radius: 5px 5px 0 0; min-height: 3px; }
+  .wf-bar.total { background: var(--accent); }
+  .wf-bar.pos { background: var(--good); }
+  .wf-bar.neg { background: var(--crit); }
+  .wf-col.active .wf-bar { background: var(--gold); }
+  .wf-label { font-size: 11px; color: var(--ink-soft); text-align: center; }
+  .wf-value { font-size: 12px; font-weight: 700; text-align: center; }
+
+  .duo-bars { display: flex; flex-direction: column; gap: 12px; }
+  .duo-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; }
+  .duo-track { display: flex; gap: 3px; height: 20px; }
+  .duo-seg { border-radius: 5px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-size: 11.5px; font-weight: 700; color: var(--accent-ink); white-space: nowrap; }
+  .duo-seg.fact { background: var(--accent); }
+  .duo-seg.plan-rest { background: var(--surface-sunken); color: var(--ink-soft); justify-content: flex-start; padding-left: 8px; }
+
+  .btn-clear {
+    font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft);
+    border: 1px solid var(--accent-soft-line); border-radius: 100px; padding: 5px 11px;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .filter-row select, .filter-row input[type="search"] {
+    font-family: inherit; font-size: 12.5px; padding: 7px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  .filter-row input[type="search"] { min-width: 200px; }
+  .filter-active-chip {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600;
+    background: var(--gold-soft); color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line));
+    padding: 5px 6px 5px 11px; border-radius: 100px;
+  }
+  .filter-active-chip button { background: none; border: none; color: inherit; font-size: 14px; line-height: 1; padding: 2px; display: flex; }
+
+  /* ---------- table ---------- */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--ink-soft); background: var(--surface-sunken); padding: 10px 14px; border-bottom: 1px solid var(--line);
+    white-space: nowrap; position: sticky; top: 0;
+  }
+  thead th.num-col, tbody td.num-col { text-align: right; }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); font-size: 13px; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.row-hi { background: var(--accent-soft); }
+  tbody tr.row-dim { opacity: 0.38; }
+  .pos { color: var(--good); } .neg { color: var(--crit); }
+  .empty-row td { text-align: center; color: var(--ink-soft); padding: 26px; }
+
+  .stat-mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 10px; margin-bottom: 14px; }
+  .stat-mini { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .stat-mini .l { font-size: 11px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 5px; }
+  .stat-mini .v { font-family: var(--font-display); font-size: 19px; font-weight: 700; }
+  .stat-mini .d { font-size: 11.5px; margin-top: 3px; }
+
+  footer.foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--ink-soft); }
+
+  @media (max-width: 640px) {
+    .bar-row-inner { grid-template-columns: 92px 1fr 70px; }
+    .asof { display: none; }
+  }
+</style>
+
+<div id="app"></div>
+
+<script>
+/* ============================= DATA (from Trastbank Excel export, 17.08.2026) ============================= */
+const DATA = {
+  meta: { bank: "Trastbank", asOf: "17-avgust 2026", updated: "17-avgust 2026, soat 09:14", basisNote: "01.08.2026 holatiga nisbatan o'zgarish" },
+
+  overview: {
+    kpis: [
+      { id:'assets', label:'Aktivlar', value:'20.55', mag:'trln', delta:'+1.79 trln', dir:'up', sub:"Umumiy balans hajmi", sev:'good', page:null },
+      { id:'loans', label:'Kredit va lizing (brutto)', value:'8.97', mag:'trln', delta:'+231.6 mlrd', dir:'up', sub:'Reja 01.09: 9.36 trln · bajarilish 95.8%', sev:'warn', page:'risk' },
+      { id:'deposits', label:'Jalb qilingan depozitlar', value:'14.65', mag:'trln', delta:'+1.64 trln', dir:'up', sub:'Reja 01.09: 10.37 trln · bajarilish 141.2%', sev:'good', page:'assets' },
+      { id:'profit', label:'Foyda (yil boshidan)', value:'564.6', mag:'mlrd', delta:'-15.9 mlrd', dir:'down', sub:'Reja 01.09: 665.7 mlrd · bajarilish 84.8%', sev:'crit', page:'profitability' },
+      { id:'npl', label:'NPL (muammoli kreditlar)', value:'375.0', mag:'mlrd', delta:'+51.6 mlrd', dir:'up', sub:'Portfelning 4.18%', sev:'crit', page:'risk' },
+      { id:'capital', label:'Jami kapital', value:'4.04', mag:'trln', delta:'-15.9 mlrd', dir:'down', sub:'Reja 01.09: 4.06 trln · bajarilish 99.5%', sev:'good', page:'capital' },
+    ],
+    extra: [['ROA','5.84%'],['ROE','22.15%'],['NPL ratio','4.18%'],["Daromad keltiruvchi aktivlar ulushi",'82.64%'],["O'rtacha kredit stavkasi",'20.16%'],["O'rtacha depozit stavkasi",'14.65%'],['Kredit / Depozit','61.2%'],['Foiz spredi','5.51 p.p.']],
+    counts: { crit: 4, warn: 5, good: 3 },
+    alerts: [
+      { sev:'crit', text:"Oylik foyda manfiy: -15.9 mlrd so'm (reja 88.3 mlrd so'm edi).", page:'profitability', cat:'profit_month' },
+      { sev:'crit', text:"Yil boshidan foyda rejadan past: fakt 564.6 mlrd, reja 665.7 mlrd so'm (-15.2%).", page:'profitability', cat:'profit_ytd' },
+      { sev:'crit', text:"NPL bir oyda 16.0% ga o'sib, 375.0 mlrd so'mga yetdi.", page:'risk', cat:null },
+      { sev:'crit', text:"Muddati o'tgan kreditlar bir oyda 70.0% ga o'sdi — 173.6 mlrd so'm.", page:'risk', cat:null },
+      { sev:'warn', text:"Jismoniy shaxslar portfeli 01.09 rejasidan past: bajarilish 93.7%.", page:'risk', cat:'retail_portfolio' },
+      { sev:'warn', text:"UzRTSB ulushi fondlashtirishda 40% chegarasidan oshdi: 55.5% (01.08da 49.0% edi).", page:'assets', cat:null },
+      { sev:'warn', text:"ROA sezilarli pasaydi: 6.85% dan 5.84% gacha (-14.7%).", page:'profitability', cat:'roa' },
+      { sev:'warn', text:"ROE sezilarli pasaydi: 26.21% dan 22.15% gacha (-15.5%).", page:'profitability', cat:'roe' },
+      { sev:'warn', text:"Manbada #DIV/0! xatoliklari topildi: 2 filial uchun valyutadagi reja bajarilishi hisoblanmayapti.", page:null, cat:null },
+      { sev:'good', text:"Depozitlar rejadan sezilarli yuqori: bajarilish 141.2% (14.65 trln so'm).", page:'assets', cat:null },
+      { sev:'good', text:"Zaxiralar NPL ning 58.2% ini qoplaydi.", page:'risk', cat:null },
+      { sev:'good', text:"Aholi mablag'lari o'sishda: +21.4 mlrd so'm (3.45 trln so'mgacha).", page:'assets', cat:null },
+    ],
+  },
+
+  profitability: {
+    waterfall: [
+      { cat:'plan', label:'Reja', value:665.7, kind:'total' },
+      { cat:'revenue', label:'Δ Daromad', value:-135.9, kind:'neg' },
+      { cat:'expenses', label:'Δ Xarajat', value:34.9, kind:'pos' },
+      { cat:'profit_ytd', label:'Fakt', value:564.6, kind:'total' },
+    ],
+    roaRoe: [
+      { cat:'roa', label:'ROA', cur:5.84, prev:6.85 },
+      { cat:'roe', label:'ROE', cur:22.15, prev:26.21 },
+    ],
+    rows: [
+      { cat:'revenue', label:'Daromadlar (yil boshidan)', fact:"2.55 trln so'm", plan:"2.68 trln so'm", note:"+174.6 mlrd oyda" },
+      { cat:'expenses', label:'Xarajatlar (yil boshidan)', fact:"1.98 trln so'm", plan:"2.02 trln so'm", note:"+190.5 mlrd oyda" },
+      { cat:'profit_ytd', label:'Foyda (yil boshidan)', fact:"564.6 mlrd so'm", plan:"665.7 mlrd so'm", note:"-15.9 mlrd oyda" },
+      { cat:'profit_month', label:'Foyda (oy uchun)', fact:"-15.9 mlrd so'm", plan:"88.3 mlrd so'm", note:"-92.6 mlrd 01.08dan" },
+      { cat:'roa', label:'ROA', fact:'5.84%', plan:'6.85% (oldingi)', note:'-14.7%' },
+      { cat:'roe', label:'ROE', fact:'22.15%', plan:'26.21% (oldingi)', note:'-15.5%' },
+    ],
+  },
+
+  assets: {
+    assetComp: [
+      { cat:'loans', label:'Kredit va lizing (brutto)', value:8970, external:'risk' },
+      { cat:'cash', label:'Kassa', value:1000 },
+      { cat:'govbonds', label:'Davlat obligatsiyalari', value:4230 },
+      { cat:'cbdeposit', label:'MB dagi depozit', value:2800 },
+      { cat:'interbank', label:'Bankaro depozitlar', value:691.1 },
+      { cat:'invest_fixed', label:'Investitsiya va asosiy vositalar', value:1180 },
+      { cat:'other', label:"Boshqa", value:1670 },
+    ],
+    fundComp: [
+      { cat:'demand', label:'Talab qilib olinguncha', value:8750 },
+      { cat:'term', label:'Muddatli', value:5330 },
+      { cat:'other_f', label:'Boshqa', value:443.1 },
+    ],
+    uzrtsb: { share:55.5, prevShare:49.0, uzrtsb:'8.13 trln', other:'6.52 trln' },
+    ltd: '61.2%',
+    rows: [
+      { cat:null, label:'Aktivlar', v:"20.55 trln so'm", d:"+1.79 trln", pos:true },
+      { cat:'cash', label:'Kassa', v:"1.00 trln so'm", d:"-45.7 mlrd", pos:false },
+      { cat:'cash', label:"Korr. hisob (milliy valyuta)", v:"392.5 mlrd so'm", d:"+164.4 mlrd", pos:true },
+      { cat:'cash', label:"Korr. hisob (chet valyuta, ekv. ming $)", v:"38 838 ming $", d:"+678.3 ming $", pos:true },
+      { cat:'interbank', label:'Bankaro depozitlar', v:"691.1 mlrd so'm", d:"+478.4 mlrd", pos:true },
+      { cat:'interbank', label:'Overnayt depozitlar', v:"678.4 mlrd so'm", d:"+478.4 mlrd", pos:true },
+      { cat:'govbonds', label:'Davlat obligatsiyalari', v:"4.23 trln so'm", d:"+154.4 mlrd", pos:true },
+      { cat:'cbdeposit', label:'MB dagi depozit', v:"2.80 trln so'm", d:"+500.0 mlrd", pos:true },
+      { cat:'invest_fixed', label:'Investitsiyalar', v:"588.3 mlrd so'm", d:"+20.0 mlrd", pos:true },
+      { cat:'invest_fixed', label:"Asosiy vositalar (сч.16500)", v:"595.9 mlrd so'm", d:"-1.5 mlrd", pos:false },
+      { cat:null, label:'Jalb qilingan depozitlar', v:"14.65 trln so'm", d:"+1.64 trln", pos:true },
+      { cat:null, label:"Depozitlar (UzRTSB'siz)", v:"6.52 trln so'm", d:"-119.3 mlrd", pos:false },
+      { cat:null, label:'UzRTSB qoldig’i', v:"8.13 trln so'm", d:"+1.76 trln", pos:true },
+      { cat:null, label:"Aholi mablag'lari", v:"3.45 trln so'm", d:"+21.4 mlrd", pos:true },
+      { cat:'demand', label:'Talab qilib olinguncha depozitlar', v:"8.75 trln so'm", d:"+1.47 trln", pos:true },
+      { cat:'term', label:"Muddatli depozitlar (сч.20600)", v:"5.33 trln so'm", d:"+144.8 mlrd", pos:true },
+      { cat:'term', label:"Muddatli depozitlar, yur.shaxslar", v:"1.90 trln so'm", d:"+118.0 mlrd", pos:true },
+    ],
+  },
+
+  risk: {
+    portfolio: [
+      { cat:'corp_portfolio', label:"Yuridik shaxslar portfeli", value:4560 },
+      { cat:'retail_portfolio', label:"Jismoniy shaxslar portfeli", value:4410 },
+      { cat:'auto', label:'Avtokredit', value:2030 },
+      { cat:'microloan', label:'Mikrozayom', value:1390 },
+      { cat:'microcredit', label:'Mikrokredit', value:367.0 },
+      { cat:'mortgage', label:'Ipoteka krediti', value:608.8 },
+    ],
+    npl: [
+      { cat:'npl_corp', label:'Yuridik shaxslar', pct:'4.37%', value:"199.0 mlrd so'm" },
+      { cat:'npl_retail', label:'Jismoniy shaxslar', pct:'3.99%', value:"176.0 mlrd so'm" },
+    ],
+    stats: [
+      { l:'Kredit va lizing (brutto)', v:"8.97 trln so'm", d:'+231.6 mlrd' },
+      { l:'NPL', v:"375.0 mlrd so'm", d:'+51.6 mlrd' },
+      { l:"Muddati o'tgan kreditlar", v:"173.6 mlrd so'm", d:'+71.5 mlrd' },
+      { l:'Zaxiralar qoldig’i', v:"218.3 mlrd so'm", d:'+49.0 mlrd' },
+    ],
+    coverage: '58.2%',
+  },
+
+  capital: {
+    comp: [
+      { cat:'charter', label:"Ustav kapitali", value:1000 },
+      { cat:'reserve_fund', label:'Zaxira fondi', value:301.1 },
+      { cat:'retained', label:"O'tgan yillar foydasi", value:1630 },
+      { cat:'current_profit', label:'Joriy yil foydasi', value:564.6 },
+    ],
+    tiers: { t1:'3.35 trln', t2:"633.0 mlrd" },
+    rows: [
+      { cat:null, label:'Jami kapital', v:"4.04 trln so'm", d:'-15.9 mlrd' },
+      { cat:null, label:'I daraja kapitali', v:"3.35 trln so'm", d:'+5.0 mlrd' },
+      { cat:null, label:'II daraja kapitali', v:"633.0 mlrd so'm", d:'-15.9 mlrd' },
+      { cat:null, label:"Bitta qarzdorga max limit (I daraja 25%)", v:"836.3 mlrd so'm", d:'+1.3 mlrd' },
+      { cat:'charter', label:"Ustav kapitali", v:"1.00 trln so'm", d:'—' },
+      { cat:'reserve_fund', label:'Zaxira fondi', v:"301.1 mlrd so'm", d:'—' },
+      { cat:'retained', label:"O'tgan yillar foydasi", v:"1.63 trln so'm", d:'—' },
+      { cat:'current_profit', label:'Joriy yil foydasi', v:"564.6 mlrd so'm", d:'—' },
+    ],
+  },
+
+  branches: [
+    { name:'Termiz', bal:228.8, plan:263.3, exec:86.9, mtd:-1.3, ytd:-2.9 },
+    { name:'Yakkasaroy', bal:151.2, plan:170.3, exec:88.8, mtd:0.9, ytd:7.5 },
+    { name:'Andijon', bal:94.1, plan:102.7, exec:91.7, mtd:-0.7, ytd:22.2 },
+    { name:'Jizzax', bal:94.9, plan:102.0, exec:93.1, mtd:-0.1, ytd:17.2 },
+    { name:'Namangan', bal:156.8, plan:161.5, exec:97.1, mtd:-2.4, ytd:13.5 },
+    { name:'Qarshi', bal:296.7, plan:291.3, exec:101.8, mtd:0.5, ytd:15.0 },
+    { name:'Darg’on', bal:388.1, plan:377.8, exec:102.7, mtd:0.9, ytd:15.8 },
+    { name:'Toshkent', bal:182.7, plan:174.1, exec:105.0, mtd:3.0, ytd:36.0 },
+    { name:"Farg'ona", bal:140.0, plan:128.3, exec:109.2, mtd:-4.1, ytd:50.6 },
+    { name:'Operu', bal:2570, plan:2200, exec:116.8, mtd:1.6, ytd:25.5 },
+    { name:'Samarqand', bal:498.8, plan:418.6, exec:119.1, mtd:-0.7, ytd:33.7 },
+    { name:'Raqamli', bal:187.6, plan:147.3, exec:127.3, mtd:5.4, ytd:50.4 },
+    { name:'Buxoro', bal:240.9, plan:131.9, exec:182.7, mtd:59.4, ytd:126.6 },
+    { name:'Bektemir', bal:126.1, plan:44.2, exec:285.2, mtd:5.0, ytd:493.1 },
+  ],
+
+  offbalance: {
+    stats: [
+      { l:'Balansdan tashqariga o‘tkazilgan kreditlar (сч.95413)', v:"150.9 mlrd so'm", d:'-1.3 mlrd' },
+      { l:'— Yuridik shaxslar', v:"117.2 mlrd so'm", d:'-761.0 mln' },
+      { l:'— Jismoniy shaxslar', v:"33.7 mlrd so'm", d:'-547.6 mln' },
+      { l:'Hisoblangan foizlar (сч.91501)', v:"54.3 mlrd so'm", d:'-221.4 mln' },
+    ],
+    branchExposure: [
+      { name:'Operu', total:13.4, corp:8.5, retail:4.9, chg:48.5 },
+      { name:'Yakkasaroy', total:84.8, corp:81.4, retail:3.4, chg:4875.8 },
+      { name:'Namangan', total:0.42, corp:0.0, retail:0.42, chg:0.0 },
+      { name:'Termiz', total:27.5, corp:26.5, retail:1.1, chg:1465.8 },
+      { name:'Andijon', total:23.1, corp:13.7, retail:9.4, chg:1125.7 },
+      { name:'Qarshi', total:21.2, corp:21.0, retail:0.1484, chg:-6.5 },
+      { name:'Buxoro', total:0.33, corp:0.0, retail:0.33, chg:0.0 },
+      { name:'Bektemir', total:20.9, corp:7.1, retail:13.8, chg:0.0 },
+      { name:'Toshkent', total:4.0, corp:0.1591, retail:3.9, chg:1086.3 },
+      { name:'Darg’on', total:4.1, corp:0.5563, retail:3.6, chg:742.2 },
+      { name:'Samarqand', total:1.8, corp:1.2, retail:0.6559, chg:55.9 },
+      { name:"Farg'ona", total:1.1, corp:0.0, retail:1.1, chg:0.0 },
+      { name:'Jizzax', total:2.7, corp:1.4, retail:1.3, chg:300.7 },
+      { name:'Raqamli', total:1.3, corp:0.0, retail:1.3, chg:0.0 },
+    ],
+    customers: [
+      { name:'AJ "O‘ZMETALLSAVDO"', branch:'Yakkasaroy', code:'00123829', debt:"48.4 mlrd", interest:"24.4 mlrd", total:"72.8 mlrd" },
+      { name:'AJ "SURXONOZIQOVQATSANOATI"', branch:'Termiz', code:'00425825', debt:"20.0 mlrd", interest:"5.9 mlrd", total:"25.8 mlrd" },
+      { name:'MCHJ "NASAF TEMIR YO‘L KOMPLEKS QURILISH"', branch:'Qarshi', code:'04120507', debt:"17.3 mlrd", interest:"3.3 mlrd", total:"20.7 mlrd" },
+      { name:'MCHJ "BOZ ORIGINAL SALES"', branch:'Andijon', code:'05265960', debt:"5.3 mlrd", interest:"2.9 mlrd", total:"8.3 mlrd" },
+      { name:'MCHJ "HEALTH PHARM SERVICE"', branch:'Bektemir', code:'04969780', debt:"6.5 mlrd", interest:"0.0", total:"6.5 mlrd" },
+      { name:'MCHJ "METALLSAVDO LYUKS"', branch:'Yakkasaroy', code:'04343120', debt:"3.7 mlrd", interest:"2.7 mlrd", total:"6.4 mlrd" },
+      { name:'MCHJ "SEMBARAKA 786"', branch:'Operu', code:'05358970', debt:"3.9 mlrd", interest:"1.6 mlrd", total:"5.5 mlrd" },
+      { name:'MCHJ "TOSHKENT AVTO AGENT"', branch:'Operu', code:'00446365', debt:"2.4 mlrd", interest:"0.0", total:"2.4 mlrd" },
+      { name:'XʻJ "MUBORAK O‘RIKZOR"', branch:'Yakkasaroy', code:'00409182', debt:"1.2 mlrd", interest:"321.7 mln", total:"1.5 mlrd" },
+      { name:'MCHJ "POLIGRAF PRINTING HOUSE"', branch:'Samarqand', code:'05043702', debt:"1.2 mlrd", interest:"0.0", total:"1.2 mlrd" },
+    ],
+  },
+};
+
+const PAGES = {
+  profitability: { title:'Daromadlilik', desc:"Daromad, xarajat, foyda va rentabellik ko'rsatkichlari" },
+  assets:        { title:'Aktivlar va passivlar', desc:"Balans tarkibi va fondlashtirish manbalari" },
+  risk:          { title:'Kredit portfeli va risklar', desc:"Portfel segmentlari, NPL va zaxiralar" },
+  capital:       { title:'Kapital', desc:"Kapital tarkibi va meʼyoriy limitlar" },
+  branches:      { title:'Filiallar', desc:"14 ta filial bo'yicha reja bajarilishi va o'sish" },
+  offbalance:    { title:'Balansdan tashqari', desc:"Hisobdan chiqarilgan qarzlar va yirik mijozlar" },
+};
+
+/* ============================= STATE ============================= */
+const state = {
+  page: 'home',
+  filters: { profitability:null, assets:null, risk_portfolio:null, risk_npl:null, capital:null, branches:null, offbalance:null },
+  obSearch: '',
+};
+
+function nav(page, cat) {
+  state.page = page || 'home';
+  if (cat !== undefined) {
+    if (page === 'risk') {
+      if (['npl_corp','npl_retail'].includes(cat)) state.filters.risk_npl = cat; else state.filters.risk_portfolio = cat;
+    } else if (page in state.filters) {
+      state.filters[page] = cat;
+    }
+  }
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  render();
+}
+function setFilter(key, val) { state.filters[key] = (state.filters[key] === val) ? null : val; render(); }
+function clearFilter(key) { state.filters[key] = null; render(); }
+function setObSearch(v) { state.obSearch = v; render(); }
+
+/* ============================= HELPERS ============================= */
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtCompact(n){
+  const abs = Math.abs(n);
+  if (abs >= 1000) return (n/1000).toFixed(2) + " trln so'm";
+  return n.toFixed(1) + " mlrd so'm";
+}
+function sevLabel(s){ return s==='crit'?'Kritik':s==='warn'?'Diqqat':'Ijobiy'; }
+function chip(sev){ return `<span class="card-chip ${sev}">${sevLabel(sev)}</span>`; }
+
+function barList(items, max, filterKey, valueFmt, extraOnClick){
+  return `<div class="barlist">` + items.map(it => {
+    const w = Math.max(2, (it.value/max)*100).toFixed(1);
+    const active = state.filters[filterKey] === it.cat;
+    const onclick = it.external ? `nav('${it.external}')` : (extraOnClick || `setFilter('${filterKey}','${it.cat}')`);
+    return `<button class="bar-row ${active?'active':''}" onclick="${onclick}">
+      <div class="bar-row-inner">
+        <div class="bar-name">${esc(it.label)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
+        <div class="bar-val num">${fmtCompact(it.value)}</div>
+      </div>
+    </button>`;
+  }).join('') + `</div>`;
+}
+
+/* ============================= RENDER: HOME ============================= */
+function renderHome(){
+  const o = DATA.overview;
+  const cardMeta = [
+    { page:'profitability', label:'Daromadlilik', sev:'crit', big:o.kpis[3].value, mag:o.kpis[3].mag, delta:o.kpis[3].delta, dir:o.kpis[3].dir, sub:o.kpis[3].sub, foot:'Foyda / ROA / ROE' },
+    { page:'assets', label:'Aktivlar va passivlar', sev:'warn', big:o.kpis[2].value, mag:o.kpis[2].mag, delta:o.kpis[2].delta, dir:o.kpis[2].dir, sub:'UzRTSB ulushi 55.5% · LTD 61.2%', foot:'Balans tarkibi' },
+    { page:'risk', label:'Kredit portfeli va risklar', sev:'crit', big:o.kpis[4].value, mag:o.kpis[4].mag, delta:o.kpis[4].delta, dir:o.kpis[4].dir, sub:o.kpis[4].sub, foot:'NPL 4.18% · zaxira qoplami 58.2%' },
+    { page:'capital', label:'Kapital', sev:'good', big:o.kpis[5].value, mag:o.kpis[5].mag, delta:o.kpis[5].delta, dir:o.kpis[5].dir, sub:o.kpis[5].sub, foot:'I / II daraja: 3.35 trln / 633.0 mlrd' },
+    { page:'branches', label:'Filiallar', sev:'warn', big:'14', mag:'filial', delta:'Bektemir +285%', dir:'up', sub:'Termiz eng past bajarilish — 86.9%', foot:"Reja bajarilishi bo'yicha reyting" },
+    { page:'offbalance', label:'Balansdan tashqari', sev:'good', big:'150.9', mag:'mlrd', delta:'-1.3 mlrd', dir:'down', sub:'10 ta yirik mijoz kuzatilmoqda', foot:'Yur. va fiz. shaxslar qoldig’i' },
+  ];
+
+  return `
+    <div class="alert-panel">
+      <div class="alert-head">
+        <h2>Diqqat talab qiladigan holatlar</h2>
+        <div class="alert-counts">
+          <span><b>${o.counts.crit}</b> kritik</span>
+          <span><b>${o.counts.warn}</b> diqqat</span>
+          <span><b>${o.counts.good}</b> ijobiy</span>
+        </div>
+      </div>
+      <div class="alert-list">
+        ${o.alerts.map(a => `
+          <div class="alert-row" ${a.page?`onclick="nav('${a.page}'${a.cat?`,'${a.cat}'`:''})"`:''}>
+            <span class="alert-tag ${a.sev}">${sevLabel(a.sev)}</span>
+            <span class="alert-text">${esc(a.text)}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="section-label">Dashboardlar</div>
+    <div class="card-grid">
+      ${cardMeta.map(c => `
+        <button class="card sev-${c.sev}" onclick="nav('${c.page}')">
+          <div class="card-top">
+            <div class="card-label">${esc(c.label)}</div>
+            ${chip(c.sev)}
+          </div>
+          <div class="card-value num">${c.big}<span>${c.mag}</span></div>
+          <div class="card-delta ${c.dir} num">${c.dir==='up'?'↑':'↓'} ${esc(c.delta)}</div>
+          <div class="card-foot">${esc(c.sub)}</div>
+          <div class="card-cta">${esc(c.foot)}
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+        </button>`).join('')}
+    </div>
+
+    <div class="section-label">Qo'shimcha ko'rsatkichlar</div>
+    <div class="stat-mini-grid">
+      ${o.extra.map(([l,v]) => `<div class="stat-mini"><div class="l">${esc(l)}</div><div class="v num">${esc(v)}</div></div>`).join('')}
+    </div>
+  `;
+}
+
+/* ============================= RENDER: DETAIL SHELL ============================= */
+function shell(pageKey, body){
+  const p = PAGES[pageKey];
+  return `
+    <div class="crumb-row">
+      <button class="back-btn" onclick="nav('home')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+        Bosh sahifa
+      </button>
+      <span class="crumb">/ <b>${esc(p.title)}</b></span>
+    </div>
+    <div class="page-title">${esc(p.title)}</div>
+    <div class="page-sub">${esc(p.desc)} · ${DATA.meta.asOf} holatiga</div>
+    ${body}
+  `;
+}
+
+function activeChip(key, label, onClear){
+  const v = state.filters[key];
+  if (!v) return '';
+  return `<span class="filter-active-chip">Filtr: ${esc(label)}<button onclick="${onClear}">✕</button></span>`;
+}
+
+/* ---- Profitability ---- */
+function renderProfitability(){
+  const d = DATA.profitability;
+  const maxWf = Math.max(...d.waterfall.map(w=>Math.abs(w.value)));
+  const wf = d.waterfall.map(w => {
+    const h = Math.max(6, (Math.abs(w.value)/maxWf)*100);
+    const cls = w.kind==='total' ? 'total' : (w.kind==='pos'?'pos':'neg');
+    const active = state.filters.profitability === w.cat;
+    return `<div class="wf-col ${active?'active':''}" onclick="setFilter('profitability','${w.cat}')" style="cursor:pointer">
+      <div class="wf-value num">${w.value>0&&w.kind!=='total'?'+':''}${w.value.toFixed(1)}</div>
+      <div class="wf-bar-wrap" style="height:100px"><div class="wf-bar ${cls}" style="height:${h}%"></div></div>
+      <div class="wf-label">${esc(w.label)}</div>
+    </div>`;
+  }).join('');
+
+  const roaRoe = d.roaRoe.map(r => {
+    const active = state.filters.profitability === r.cat;
+    return `<button class="bar-row ${active?'active':''}" onclick="setFilter('profitability','${r.cat}')" style="width:100%">
+      <div class="bar-row-inner" style="grid-template-columns:60px 1fr 130px">
+        <div class="bar-name">${r.label}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(r.cur/Math.max(r.cur,r.prev)*100).toFixed(0)}%"></div></div>
+        <div class="bar-val num">${r.cur}% <span style="opacity:.6">(avval ${r.prev}%)</span></div>
+      </div>
+    </button>`;
+  }).join('');
+
+  const rows = d.rows.filter(r => !state.filters.profitability || r.cat === state.filters.profitability);
+
+  return shell('profitability', `
+    <div class="panel-grid">
+      <div class="panel">
+        <h3>Foyda ko'prigi: reja → fakt (yil boshidan, mlrd so'm)</h3>
+        <div class="panel-note">Ustunga bosib pastdagi jadvalni filtrlang</div>
+        <div class="waterfall">${wf}</div>
+      </div>
+      <div class="panel">
+        <h3>ROA / ROE dinamikasi</h3>
+        <div class="panel-note">Joriy holat, qavsda o'tgan davr</div>
+        <div class="duo-bars">${roaRoe}</div>
+      </div>
+    </div>
+    <div class="filter-row">
+      ${activeChip('profitability','tanlangan ko’rsatkich',"clearFilter('profitability')")}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ko'rsatkich</th><th class="num-col">Fakt</th><th class="num-col">Reja / avvalgi</th><th class="num-col">O'zgarish</th></tr></thead>
+        <tbody>
+          ${rows.length ? rows.map(r => `<tr class="${state.filters.profitability===r.cat?'row-hi':''}">
+            <td>${esc(r.label)}</td><td class="num-col num">${esc(r.fact)}</td><td class="num-col num">${esc(r.plan)}</td><td class="num-col num">${esc(r.note)}</td>
+          </tr>`).join('') : `<tr class="empty-row"><td colspan="4">Bu filtr bo'yicha qator topilmadi</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `);
+}
+
+/* ---- Assets & liabilities ---- */
+function renderAssets(){
+  const d = DATA.assets;
+  const maxA = Math.max(...d.assetComp.map(x=>x.value));
+  const maxF = Math.max(...d.fundComp.map(x=>x.value));
+  const rows = d.rows.filter(r => !state.filters.assets || r.cat === state.filters.assets);
+
+  return shell('assets', `
+    <div class="stat-mini-grid">
+      <div class="stat-mini"><div class="l">UzRTSB ulushi depozitlarda</div><div class="v num">${d.uzrtsb.share}%</div><div class="d">01.08da ${d.uzrtsb.prevShare}% edi</div></div>
+      <div class="stat-mini"><div class="l">UzRTSB qoldig'i</div><div class="v num">${d.uzrtsb.uzrtsb}</div></div>
+      <div class="stat-mini"><div class="l">Boshqa depozitlar</div><div class="v num">${d.uzrtsb.other}</div></div>
+      <div class="stat-mini"><div class="l">Kredit / Depozit (LTD)</div><div class="v num">${d.ltd}</div></div>
+    </div>
+    <div class="panel-grid">
+      <div class="panel">
+        <h3>Aktivlar tarkibi</h3>
+        <div class="panel-note">"Kredit va lizing" — Risk sahifasiga o'tkazadi</div>
+        ${barList(d.assetComp, maxA, 'assets')}
+      </div>
+      <div class="panel">
+        <h3>Fondlashtirish tarkibi (muddat bo'yicha)</h3>
+        <div class="panel-note">Segmentga bosib jadvalni filtrlang</div>
+        ${barList(d.fundComp, maxF, 'assets')}
+      </div>
+    </div>
+    <div class="filter-row">
+      ${activeChip('assets','tanlangan bo’lim',"clearFilter('assets')")}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ko'rsatkich</th><th class="num-col">17.08.2026</th><th class="num-col">01.08.2026dan o'zgarish</th></tr></thead>
+        <tbody>
+          ${rows.length ? rows.map(r => `<tr class="${state.filters.assets && r.cat===state.filters.assets?'row-hi':''}">
+            <td>${esc(r.label)}</td><td class="num-col num">${esc(r.v)}</td><td class="num-col num ${r.pos?'pos':'neg'}">${esc(r.d)}</td>
+          </tr>`).join('') : `<tr class="empty-row"><td colspan="3">Bu bo'lim bo'yicha qator topilmadi</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `);
+}
+
+/* ---- Risk ---- */
+function renderRisk(){
+  const d = DATA.risk;
+  const maxP = Math.max(...d.portfolio.map(x=>x.value));
+  const portfolioRows = d.portfolio.filter(r => !state.filters.risk_portfolio || r.cat === state.filters.risk_portfolio);
+  const nplRows = d.npl.filter(r => !state.filters.risk_npl || r.cat === state.filters.risk_npl);
+
+  return shell('risk', `
+    <div class="stat-mini-grid">
+      ${d.stats.map(s => `<div class="stat-mini"><div class="l">${esc(s.l)}</div><div class="v num">${esc(s.v)}</div><div class="d num">${esc(s.d)}</div></div>`).join('')}
+    </div>
+    <div class="panel">
+      <h3>Portfel segmentlari (fakt, mlrd so'm)</h3>
+      <div class="panel-note">Segmentga bosib pastdagi jadvalni filtrlang</div>
+      ${barList(d.portfolio, maxP, 'risk_portfolio')}
+    </div>
+    <div class="filter-row">${activeChip('risk_portfolio','tanlangan segment',"clearFilter('risk_portfolio')")}</div>
+    <div class="table-wrap" style="margin-bottom:22px">
+      <table>
+        <thead><tr><th>Segment</th><th class="num-col">Hajm</th></tr></thead>
+        <tbody>
+          ${portfolioRows.length ? portfolioRows.map(r => `<tr class="row-hi"><td>${esc(r.label)}</td><td class="num-col num">${fmtCompact(r.value)}</td></tr>`).join('') : `<tr class="empty-row"><td colspan="2">Topilmadi</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h3>NPL: korporativ vs. retail · zaxira qoplami ${d.coverage}</h3>
+      <div class="panel-note">Guruhga bosib jadvalni filtrlang</div>
+      <div class="duo-bars">
+        ${d.npl.map(n => {
+          const active = state.filters.risk_npl === n.cat;
+          return `<button class="bar-row ${active?'active':''}" onclick="setFilter('risk_npl','${n.cat}')" style="width:100%">
+            <div class="bar-row-inner" style="grid-template-columns:150px 1fr 140px">
+              <div class="bar-name">${esc(n.label)}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${(parseFloat(n.pct)/4.37*100).toFixed(0)}%"></div></div>
+              <div class="bar-val num">${n.pct} · ${esc(n.value)}</div>
+            </div>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="filter-row">${activeChip('risk_npl','tanlangan guruh',"clearFilter('risk_npl')")}</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Guruh</th><th class="num-col">NPL ratio</th><th class="num-col">NPL hajmi</th></tr></thead>
+        <tbody>
+          ${nplRows.length ? nplRows.map(r => `<tr class="row-hi"><td>${esc(r.label)}</td><td class="num-col num">${esc(r.pct)}</td><td class="num-col num">${esc(r.value)}</td></tr>`).join('') : `<tr class="empty-row"><td colspan="3">Topilmadi</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `);
+}
+
+/* ---- Capital ---- */
+function renderCapital(){
+  const d = DATA.capital;
+  const maxC = Math.max(...d.comp.map(x=>x.value));
+  const rows = d.rows.filter(r => !state.filters.capital || r.cat === state.filters.capital);
+
+  return shell('capital', `
+    <div class="stat-mini-grid">
+      <div class="stat-mini"><div class="l">I daraja kapitali</div><div class="v num">${d.tiers.t1}</div></div>
+      <div class="stat-mini"><div class="l">II daraja kapitali</div><div class="v num">${d.tiers.t2}</div></div>
+    </div>
+    <div class="panel">
+      <h3>Kapital tarkibi</h3>
+      <div class="panel-note">Bo'limga bosib jadvalni filtrlang</div>
+      ${barList(d.comp, maxC, 'capital')}
+    </div>
+    <div class="filter-row">${activeChip('capital','tanlangan bo’lim',"clearFilter('capital')")}</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ko'rsatkich</th><th class="num-col">Qiymat</th><th class="num-col">O'zgarish</th></tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr class="${r.cat && r.cat===state.filters.capital?'row-hi':''}">
+            <td>${esc(r.label)}</td><td class="num-col num">${esc(r.v)}</td><td class="num-col num">${esc(r.d)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `);
+}
+
+/* ---- Branches ---- */
+function renderBranches(){
+  const list = DATA.branches;
+  const sorted = [...list].sort((a,b)=>b.bal-a.bal);
+  const maxB = sorted[0].bal;
+  const filterVal = state.filters.branches;
+  const rows = list.filter(b => !filterVal || b.name === filterVal).sort((a,b)=>b.exec-a.exec);
+
+  return shell('branches', `
+    <div class="panel">
+      <h3>Filiallar qoldiq bo'yicha (mlrd so'm)</h3>
+      <div class="panel-note">Ustunga bosib yoki pastdagi ro'yxatdan tanlab filiallni filtrlang</div>
+      ${barList(sorted.map(b=>({cat:b.name,label:b.name,value:b.bal})), maxB, 'branches')}
+    </div>
+    <div class="filter-row">
+      <select onchange="setFilter('branches', this.value || null)">
+        <option value="">Barcha filiallar</option>
+        ${list.map(b => `<option value="${esc(b.name)}" ${filterVal===b.name?'selected':''}>${esc(b.name)}</option>`).join('')}
+      </select>
+      ${activeChip('branches','tanlangan filial',"clearFilter('branches')")}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Filial</th><th class="num-col">Qoldiq</th><th class="num-col">Reja 01.09</th><th class="num-col">Bajarilish</th><th class="num-col">O'sish (oyda)</th><th class="num-col">O'sish (yildan)</th></tr></thead>
+        <tbody>
+          ${rows.length ? rows.map(b => `<tr class="${filterVal===b.name?'row-hi':''}">
+            <td>${esc(b.name)}</td>
+            <td class="num-col num">${fmtCompact(b.bal)}</td>
+            <td class="num-col num">${fmtCompact(b.plan)}</td>
+            <td class="num-col num ${b.exec>=100?'pos':'neg'}">${b.exec.toFixed(1)}%</td>
+            <td class="num-col num ${b.mtd>=0?'pos':'neg'}">${b.mtd>=0?'+':''}${b.mtd.toFixed(1)}%</td>
+            <td class="num-col num ${b.ytd>=0?'pos':'neg'}">${b.ytd>=0?'+':''}${b.ytd.toFixed(1)}%</td>
+          </tr>`).join('') : `<tr class="empty-row"><td colspan="6">Filial topilmadi</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `);
+}
+
+/* ---- Off-balance ---- */
+function renderOffbalance(){
+  const d = DATA.offbalance;
+  const sorted = [...d.branchExposure].sort((a,b)=>b.total-a.total);
+  const maxOb = sorted[0].total;
+  const branchFilter = state.filters.offbalance;
+  const q = state.obSearch.trim().toLowerCase();
+  const customers = d.customers.filter(c =>
+    (!branchFilter || c.branch === branchFilter) &&
+    (!q || c.name.toLowerCase().includes(q))
+  );
+
+  return shell('offbalance', `
+    <div class="stat-mini-grid">
+      ${d.stats.map(s => `<div class="stat-mini"><div class="l">${esc(s.l)}</div><div class="v num">${esc(s.v)}</div><div class="d num">${esc(s.d)}</div></div>`).join('')}
+    </div>
+    <div class="panel">
+      <h3>Filiallar bo'yicha balansdan tashqari qoldiq (mlrd so'm)</h3>
+      <div class="panel-note">01.01.2026dan o'zgarish bilan · ustunga bosib mijozlar ro'yxatini filtrlang</div>
+      ${barList(sorted.map(b=>({cat:b.name,label:`${b.name} (${b.chg>=0?'+':''}${b.chg.toFixed(1)}%)`,value:b.total})), maxOb, 'offbalance')}
+    </div>
+    <div class="filter-row">
+      <select onchange="setFilter('offbalance', this.value || null)">
+        <option value="">Barcha filiallar</option>
+        ${d.branchExposure.map(b => `<option value="${esc(b.name)}" ${branchFilter===b.name?'selected':''}>${esc(b.name)}</option>`).join('')}
+      </select>
+      <input type="search" placeholder="Mijoz nomi bo'yicha qidirish…" value="${esc(state.obSearch)}" oninput="setObSearch(this.value)" />
+      ${activeChip('offbalance','tanlangan filial',"clearFilter('offbalance')")}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Mijoz</th><th>Filial</th><th>Kod</th><th class="num-col">Qarz (95413)</th><th class="num-col">Foizlar (91501)</th><th class="num-col">Jami</th></tr></thead>
+        <tbody>
+          ${customers.length ? customers.map(c => `<tr>
+            <td>${esc(c.name)}</td><td>${esc(c.branch)}</td><td class="num">${esc(c.code)}</td>
+            <td class="num-col num">${esc(c.debt)}</td><td class="num-col num">${esc(c.interest)}</td><td class="num-col num">${esc(c.total)}</td>
+          </tr>`).join('') : `<tr class="empty-row"><td colspan="6">Mos mijoz topilmadi</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `);
+}
+
+/* ============================= ROOT RENDER ============================= */
+function render(){
+  const o = DATA.overview;
+  let body;
+  if (state.page === 'home') body = renderHome();
+  else if (state.page === 'profitability') body = renderProfitability();
+  else if (state.page === 'assets') body = renderAssets();
+  else if (state.page === 'risk') body = renderRisk();
+  else if (state.page === 'capital') body = renderCapital();
+  else if (state.page === 'branches') body = renderBranches();
+  else if (state.page === 'offbalance') body = renderOffbalance();
+  else body = renderHome();
+
+  document.getElementById('app').innerHTML = `
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="mark">TB</div>
+        <div class="brand-block">
+          <div class="brand-name">Trastbank</div>
+          <div class="brand-sub">Boshqaruv paneli</div>
+        </div>
+        <div class="asof">Holat: <b>${DATA.meta.asOf}</b><br>Yangilangan: ${DATA.meta.updated}</div>
+      </div>
+    </div>
+    <div id="app-body">${body}</div>
+    <footer class="foot">Trastbank · ${DATA.meta.basisNote} · Prototip: bosh sahifa dashboardlari → detallashtirilgan sahifa, grafiklar ro'yxatni filtrlaydi.</footer>
+  `;
+}
+render();
+</script>
